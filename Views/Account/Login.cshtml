@@ -1,0 +1,75 @@
+@model LoginViewModel
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Iniciar Sesión — Caja Actopan</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    :root{--morena:#8B0000;--morena-dark:#5C0000;--morena-cafe:#6B3A2A;--dorado:#C8A951;}
+    body{background:linear-gradient(135deg,var(--morena-dark),var(--morena),var(--morena-cafe));min-height:100vh;display:flex;align-items:center;justify-content:center;}
+    .card{border:none;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+    .card-header{background:linear-gradient(90deg,var(--morena-dark),var(--morena));border-bottom:3px solid var(--dorado);}
+    .logo-wrap{width:90px;height:90px;border-radius:50%;border:3px solid var(--dorado);overflow:hidden;margin:0 auto 10px;background:#fff;}
+    .logo-wrap img{width:100%;height:100%;object-fit:cover;}
+    .btn-morena{background:linear-gradient(90deg,var(--morena-dark),var(--morena));color:#fff;border:none;}
+    .btn-morena:hover{background:var(--morena-dark);color:#fff;}
+    .form-control:focus,.form-select:focus{border-color:var(--morena);box-shadow:0 0 0 .25rem rgba(139,0,0,.25);}
+  </style>
+</head>
+<body>
+<div class="container" style="max-width:420px">
+  <div class="card">
+    <div class="card-header text-center py-4">
+      <div class="logo-wrap"><img src="/images/Logo_Actopan.JPG" onerror="this.src='/images/placeholder.png'" alt="Logo"/></div>
+      <h5 class="text-white fw-bold mb-0">Sistema de Caja</h5>
+      <small class="text-warning">H. Ayuntamiento de Actopan</small>
+    </div>
+    <div class="card-body p-4">
+      <form asp-controller="Account" asp-action="Login" method="post">
+        <div asp-validation-summary="All" class="alert alert-danger py-2 small" style="display:@(ViewData.ModelState.IsValid?"none":"block")"></div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold"><i class="fa fa-user me-1 text-danger"></i>Usuario</label>
+          <input asp-for="Username" class="form-control" placeholder="Nombre de usuario" autocomplete="username"/>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold"><i class="fa fa-lock me-1 text-danger"></i>Contraseña</label>
+          <div class="input-group">
+            <input asp-for="Password" class="form-control" placeholder="Contraseña" id="txtPass" autocomplete="current-password"/>
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePass()"><i class="fa fa-eye" id="eyeIcon"></i></button>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold"><i class="fa fa-cash-register me-1 text-danger"></i>Caja</label>
+          <select asp-for="IDCaja" class="form-select">
+            <option value="">— Selecciona tu caja —</option>
+            @foreach (var c in (List<CajaActopan.Models.Caja>)ViewBag.Cajas)
+            {
+              <option value="@c.IdCaja">@c.Nombre (@c.Serie)</option>
+            }
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-morena w-100 fw-bold py-2">
+          <i class="fa fa-sign-in-alt me-2"></i>Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+function togglePass(){
+  var i=document.getElementById('txtPass');
+  var ico=document.getElementById('eyeIcon');
+  i.type=i.type==='password'?'text':'password';
+  ico.className=i.type==='password'?'fa fa-eye':'fa fa-eye-slash';
+}
+</script>
+</body>
+</html>

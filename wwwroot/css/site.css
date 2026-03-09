@@ -1,0 +1,60 @@
+:root {
+  --morena: #8B0000;
+  --morena-dark: #5C0000;
+  --morena-cafe: #6B3A2A;
+  --morena-dorado: #C8A951;
+}
+
+/* ── Navbar ── */
+.morena-navbar {
+  background: linear-gradient(90deg, var(--morena-dark), var(--morena)) !important;
+  border-bottom: 3px solid var(--morena-dorado);
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.morena-navbar .nav-link.active { color: var(--morena-dorado) !important; font-weight: 600; }
+.morena-navbar .nav-link:hover  { color: var(--morena-dorado) !important; }
+
+/* ── Card headers ── */
+.morena-header {
+  background: linear-gradient(90deg, var(--morena-dark), var(--morena)) !important;
+  border-bottom: 2px solid var(--morena-dorado);
+  color: #fff !important;
+}
+
+/* ── Table headers ── */
+.table-morena th {
+  background: linear-gradient(90deg, var(--morena-dark), var(--morena));
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* ── Buttons ── */
+.btn-morena {
+  background: linear-gradient(90deg, var(--morena-dark), var(--morena));
+  color: #fff !important;
+  border: none;
+  transition: .2s;
+}
+.btn-morena:hover {
+  background: var(--morena-dark);
+  color: var(--morena-dorado) !important;
+  box-shadow: 0 2px 8px rgba(92,0,0,.4);
+}
+
+/* ── Focus states ── */
+.form-control:focus, .form-select:focus {
+  border-color: var(--morena);
+  box-shadow: 0 0 0 .2rem rgba(139,0,0,.2);
+}
+
+/* ── Text colors ── */
+.text-morena { color: var(--morena) !important; }
+
+/* ── Totals badge ── */
+#lblTotal { color: var(--morena); }
+
+/* ── Print styles ── */
+@media print {
+  .navbar, .btn, form button, .modal { display: none !important; }
+  .card { border: 1px solid #999; }
+}

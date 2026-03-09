@@ -1,0 +1,261 @@
+@model CajaIndexViewModel
+@{ ViewData["Title"] = "Caja"; }
+
+<div class="row g-3">
+  <!-- ── Panel izquierdo: datos caja + agregar concepto ── -->
+  <div class="col-lg-4">
+
+    <!-- Info caja -->
+    <div class="card mb-3">
+      <div class="card-header morena-header">
+        <i class="fa fa-cash-register me-2"></i>@Model.NombreCaja
+      </div>
+      <div class="card-body py-2 small">
+        <div class="d-flex justify-content-between">
+          <span>Serie:</span><strong>@Model.Serie</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span>Próximo folio:</span><strong id="lblFolio">@Model.ProximoFolio</strong>
+        </div>
+        @if (Model.VieneDeCotizacion)
+        {
+          <div class="alert alert-success py-1 mb-0 mt-2 small">
+            <i class="fa fa-link me-1"></i>Orden: <strong>@Model.SerieOrden-@Model.FolioOrden</strong>
+            <form asp-action="Limpiar" method="post" class="d-inline ms-2">
+              <button class="btn btn-sm btn-outline-danger py-0">✕ Quitar</button>
+            </form>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Nombre contribuyente -->
+    <div class="card mb-3">
+      <div class="card-body py-2">
+        <label class="form-label small fw-bold">Nombre del contribuyente</label>
+        <input type="text" id="txtNombre" class="form-control form-control-sm"
+               placeholder="PÚBLICO EN GENERAL"
+               value="@(string.IsNullOrWhiteSpace(Model.Nombre) ? "PÚBLICO EN GENERAL" : Model.Nombre)"
+               @(Model.VieneDeCotizacion ? "disabled" : "") />
+      </div>
+    </div>
+
+    <!-- Agregar concepto -->
+    @if (!Model.VieneDeCotizacion)
+    {
+      <div class="card mb-3">
+        <div class="card-header morena-header small"><i class="fa fa-plus-circle me-1"></i>Agregar concepto</div>
+        <div class="card-body">
+          <select id="cmbConcepto" class="form-select form-select-sm mb-2">
+            <option value="">— Seleccionar —</option>
+            @foreach (var d in Model.Conceptos)
+            {
+              <option value="@d.ClaveN5" data-monto="@d.Monto" data-iva="@(d.Iva?"1":"0")">
+                @d.ConceptoPartida
+              </option>
+            }
+          </select>
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label class="form-label small mb-0">Cantidad</label>
+              <input type="number" id="txtCantidad" class="form-control form-control-sm" value="1" min="1" />
+            </div>
+            <div class="col-8">
+              <label class="form-label small mb-0">Precio unit.</label>
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">$</span>
+                <input type="number" id="txtMonto" class="form-control" step="0.01" />
+              </div>
+              <small class="text-muted" id="lblMontoOriginal"></small>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-morena w-100" onclick="agregarConcepto()">
+            <i class="fa fa-plus me-1"></i>Agregar
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Totales -->
+    <div class="card">
+      <div class="card-body py-2">
+        <div class="d-flex justify-content-between"><span>Subtotal:</span><strong id="lblSubtotal">$0.00</strong></div>
+        <div class="d-flex justify-content-between"><span>IVA:</span><strong id="lblIva">$0.00</strong></div>
+        <div class="d-flex justify-content-between border-top pt-1 mt-1">
+          <span class="fw-bold fs-5">TOTAL:</span><strong id="lblTotal" class="fs-5 text-morena">$0.00</strong>
+        </div>
+        <div class="mt-1 small text-muted" id="lblLetras"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Panel derecho: tabla de conceptos + acciones ── -->
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header morena-header d-flex justify-content-between align-items-center">
+        <span><i class="fa fa-list me-1"></i>Detalle del recibo</span>
+        <div class="d-flex gap-2">
+          <form asp-action="Limpiar" method="post">
+            <button class="btn btn-sm btn-outline-warning">
+              <i class="fa fa-broom me-1"></i>Limpiar
+            </button>
+          </form>
+          <a href="/Ordenes" class="btn btn-sm btn-outline-light">
+            <i class="fa fa-search me-1"></i>Buscar orden
+          </a>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0" id="tblDetalle">
+            <thead class="table-morena">
+              <tr>
+                <th>Concepto</th>
+                <th width="80">Cant.</th>
+                <th width="110">Precio unit.</th>
+                <th width="100">Importe</th>
+                <th width="80">IVA</th>
+                <th width="40"></th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDetalle">
+              @for (int i = 0; i < Model.Carrito.Count; i++)
+              {
+                var item = Model.Carrito[i];
+                <tr data-idx="@i" data-precio="@item.PrecioUnitario" data-iva="@(item.CobraIva?"1":"0")">
+                  <td>@item.Concepto<br/><small class="text-muted">Clave: @item.ClaveN5 | @item.ClaveSat</small></td>
+                  <td><input type="number" class="form-control form-control-sm txt-cantidad" value="@item.Cantidad" min="1" onchange="actualizarFila(this)" /></td>
+                  <td><input type="number" class="form-control form-control-sm txt-precio" step="0.01" value="@item.PrecioUnitario" onchange="actualizarFila(this)" /></td>
+                  <td class="td-importe">@((item.PrecioUnitario * item.Cantidad).ToString("C"))</td>
+                  <td class="td-iva">@item.ImporteIva.ToString("C")</td>
+                  <td>
+                    <form asp-action="QuitarConcepto" method="post">
+                      <input type="hidden" name="idx" value="@i" />
+                      <button class="btn btn-sm btn-outline-danger p-0 px-1">✕</button>
+                    </form>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Guardar recibo -->
+      @if (Model.Carrito.Any())
+      {
+        <div class="card-footer">
+          <form asp-action="GuardarRecibo" method="post" id="frmGuardar">
+            <input type="hidden" name="Nombre" id="hidNombre" value="PÚBLICO EN GENERAL"/>
+            <input type="hidden" name="SerieOrden" value="@Model.SerieOrden"/>
+            <input type="hidden" name="FolioOrden" value="@Model.FolioOrden"/>
+            <input type="hidden" name="VieneDeCotizacion" value="@Model.VieneDeCotizacion.ToString().ToLower()"/>
+            <input type="hidden" name="IdCotizacion" value="@Model.IdCotizacion"/>
+            <input type="hidden" name="IdDepartamento" value="@Model.IdDepartamento"/>
+            <button type="button" class="btn btn-morena w-100 fw-bold" onclick="prepararGuardar()">
+              <i class="fa fa-save me-2"></i>Guardar e Imprimir Recibo
+            </button>
+          </form>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Modal cancelar -->
+<div class="modal fade" id="modalCancelar" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header morena-header">
+        <h6 class="modal-title text-white">Cancelar recibo</h6>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label class="small">Serie-Folio a cancelar</label>
+        <div class="input-group input-group-sm mb-2">
+          <input type="text" id="cancelSerie" class="form-control" placeholder="Serie" style="width:60px"/>
+          <input type="number" id="cancelFolio" class="form-control" placeholder="Folio"/>
+        </div>
+        <label class="small">Motivo</label>
+        <input type="text" id="cancelMotivo" class="form-control form-control-sm"/>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger btn-sm" onclick="ejecutarCancelacion()">Cancelar recibo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="btn btn-outline-danger btn-sm position-fixed bottom-0 end-0 m-3"
+        data-bs-toggle="modal" data-bs-target="#modalCancelar">
+  <i class="fa fa-ban me-1"></i>Cancelar recibo
+</button>
+
+@section Scripts {
+<script>
+// ── Selección concepto ───────────────────────────────
+document.getElementById('cmbConcepto')?.addEventListener('change', function(){
+  var opt = this.options[this.selectedIndex];
+  var monto = opt.dataset.monto || '';
+  document.getElementById('txtMonto').value = monto;
+  document.getElementById('lblMontoOriginal').textContent = monto ? '(catálogo: $' + parseFloat(monto).toFixed(2) + ')' : '';
+});
+
+// ── Agregar concepto vía AJAX ────────────────────────
+async function agregarConcepto(){
+  var clave = document.getElementById('cmbConcepto').value;
+  if(!clave){alert('Selecciona un concepto'); return;}
+  var cant = parseInt(document.getElementById('txtCantidad').value)||1;
+  var monto = parseFloat(document.getElementById('txtMonto').value)||null;
+  var res = await fetch('/Caja/AgregarConcepto',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({claveN5:parseInt(clave), cantidad:cant, montoOverride:monto})
+  });
+  var data = await res.json();
+  if(data.ok){ location.reload(); }
+  else{ alert(data.msg); }
+}
+
+// ── Actualizar totales al editar fila ─────────────────
+function actualizarFila(el){ /* recarga simplificada */ }
+function calcularTotales(){
+  var subtotal=0, iva=0;
+  document.querySelectorAll('#tbodyDetalle tr').forEach(function(tr){
+    var cant = parseFloat(tr.querySelector('.txt-cantidad')?.value||0);
+    var precio = parseFloat(tr.querySelector('.txt-precio')?.value||0);
+    var cobraIva = tr.dataset.iva=='1';
+    var imp = cant * precio;
+    subtotal += imp;
+    if(cobraIva) iva += Math.round(imp * 0.16 * 100)/100;
+    tr.querySelector('.td-importe').textContent = '$' + imp.toFixed(2);
+    tr.querySelector('.td-iva').textContent = '$' + (cobraIva ? Math.round(imp*0.16*100)/100 : 0).toFixed(2);
+  });
+  document.getElementById('lblSubtotal').textContent = '$' + subtotal.toFixed(2);
+  document.getElementById('lblIva').textContent = '$' + iva.toFixed(2);
+  document.getElementById('lblTotal').textContent = '$' + (subtotal+iva).toFixed(2);
+}
+calcularTotales();
+
+function prepararGuardar(){
+  document.getElementById('hidNombre').value = document.getElementById('txtNombre').value || 'PÚBLICO EN GENERAL';
+  document.getElementById('frmGuardar').submit();
+}
+
+// ── Cancelar recibo ──────────────────────────────────
+async function ejecutarCancelacion(){
+  var serie = document.getElementById('cancelSerie').value;
+  var folio = document.getElementById('cancelFolio').value;
+  var motivo = document.getElementById('cancelMotivo').value;
+  if(!serie||!folio){alert('Ingresa serie y folio');return;}
+  var res = await fetch('/Caja/CancelarRecibo',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({serie:serie, folio:parseInt(folio), motivo:motivo})
+  });
+  var data = await res.json();
+  if(data.ok){alert('Recibo cancelado');bootstrap.Modal.getInstance(document.getElementById('modalCancelar')).hide();}
+  else{alert(data.msg);}
+}
+</script>
+}

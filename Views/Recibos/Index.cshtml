@@ -1,0 +1,189 @@
+@model RecibosIndexViewModel
+@{ ViewData["Title"] = "Listado de Recibos"; }
+
+<div class="card">
+  <div class="card-header morena-header">
+    <i class="fa fa-receipt me-2"></i>Listado de Recibos
+  </div>
+  <div class="card-body">
+    <form asp-action="Buscar" method="post">
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+          <div class="form-check form-switch mt-4">
+            <input class="form-check-input" type="checkbox" asp-for="UsarFiltroFolio" id="chkFolioRec" onchange="toggleFiltroRec()"/>
+            <label class="form-check-label small">Buscar por folio</label>
+          </div>
+        </div>
+
+        <div id="divFechasRec" class="col row g-2">
+          <div class="col-auto">
+            <label class="small fw-bold">Fecha inicio</label>
+            <input asp-for="FechaInicio" type="date" class="form-control form-control-sm"/>
+          </div>
+          <div class="col-auto">
+            <label class="small fw-bold">Fecha fin</label>
+            <input asp-for="FechaFin" type="date" class="form-control form-control-sm"/>
+          </div>
+          <div class="col-auto">
+            <label class="small fw-bold">ID Caja</label>
+            <input asp-for="TextoCaja" class="form-control form-control-sm" style="width:70px"/>
+          </div>
+        </div>
+
+        <div id="divFolioRec" class="col row g-2" style="display:none">
+          <div class="col-auto">
+            <label class="small fw-bold">Serie</label>
+            <input asp-for="FiltroSerie" class="form-control form-control-sm" style="width:80px"/>
+          </div>
+          <div class="col-auto">
+            <label class="small fw-bold">Folio</label>
+            <input asp-for="FiltroFolio" type="number" class="form-control form-control-sm" style="width:100px"/>
+          </div>
+        </div>
+
+        <div class="col-auto">
+          <button type="submit" class="btn btn-sm btn-morena"><i class="fa fa-search me-1"></i>Buscar</button>
+        </div>
+      </div>
+    </form>
+
+    @if (Model.Recibos.Any())
+    {
+      <div class="table-responsive">
+        <table class="table table-sm table-hover">
+          <thead class="table-morena">
+            <tr>
+              <th>Fecha</th><th>Serie</th><th>Folio</th>
+              <th>Nombre</th><th>Departamento</th>
+              <th>Total</th><th>Estado</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var r in Model.Recibos)
+            {
+              var rowClass = r.Cancelado == "A" ? "table-success" : r.Cancelado == "F" ? "table-primary" : "table-danger";
+              <tr class="@rowClass">
+                <td>@r.Fecha?.ToString("dd/MM/yyyy")</td>
+                <td>@r.Serie</td>
+                <td>@r.Folio</td>
+                <td>@r.Nombre</td>
+                <td>@r.Departamento</td>
+                <td>@r.Total.ToString("C")</td>
+                <td>
+                  <span class="badge @(r.Cancelado=="A"?"bg-success":r.Cancelado=="F"?"bg-primary":"bg-danger")">
+                    @(r.Cancelado=="A"?"Activo":r.Cancelado=="F"?"Facturado":"Cancelado")
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex gap-1 flex-wrap">
+                    <!-- Reimprimir -->
+                    <a href="/Recibos/Reimprimir?serie=@r.Serie&folio=@r.Folio" target="_blank"
+                       class="btn btn-xs btn-outline-secondary btn-sm py-0" title="Reimprimir">
+                      <i class="fa fa-print"></i>
+                    </a>
+                    <!-- Cancelar -->
+                    @if (r.Cancelado == "A")
+                    {
+                      <button class="btn btn-xs btn-outline-danger btn-sm py-0" title="Cancelar"
+                              onclick="abrirCancelar('@r.Serie',@r.Folio)">
+                        <i class="fa fa-ban"></i>
+                      </button>
+                      <!-- Facturar -->
+                      <a href="/Facturacion?serie=@r.Serie&folio=@r.Folio"
+                         class="btn btn-xs btn-outline-primary btn-sm py-0" title="Facturar">
+                        <i class="fa fa-file-invoice-dollar"></i>
+                      </a>
+                      <!-- Marcar facturado manual -->
+                      <button class="btn btn-xs btn-outline-info btn-sm py-0"
+                              onclick="marcarFact('@r.Serie',@r.Folio)" title="Marcar facturado">
+                        <i class="fa fa-check"></i>
+                      </button>
+                    }
+                    @if (r.Cancelado == "F")
+                    {
+                      <button class="btn btn-xs btn-outline-warning btn-sm py-0"
+                              onclick="desmarcarFact('@r.Serie',@r.Folio)" title="Desmarcar facturado">
+                        <i class="fa fa-undo"></i>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    else if (Model.Recibos != null)
+    {
+      <p class="text-muted text-center py-3">No se encontraron recibos.</p>
+    }
+  </div>
+</div>
+
+<!-- Modal cancelar recibo -->
+<div class="modal fade" id="modalCancelarRec" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header morena-header">
+        <h6 class="modal-title text-white">Cancelar Recibo</h6>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cRecSerie"/> <input type="hidden" id="cRecFolio"/>
+        <label class="small">Motivo</label>
+        <input type="text" id="cRecMotivo" class="form-control form-control-sm mb-2"/>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="chkCancelarOI"/>
+          <label class="form-check-label small">También cancelar la Orden de Ingreso</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger btn-sm" onclick="ejecutarCancelarRec()">Cancelar recibo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+function toggleFiltroRec(){
+  var chk = document.getElementById('chkFolioRec').checked;
+  document.getElementById('divFechasRec').style.display=chk?'none':'';
+  document.getElementById('divFolioRec').style.display=chk?'':'none';
+}
+@if (Model.UsarFiltroFolio) { <text>toggleFiltroRec();</text> }
+
+function abrirCancelar(serie,folio){
+  document.getElementById('cRecSerie').value=serie;
+  document.getElementById('cRecFolio').value=folio;
+  document.getElementById('cRecMotivo').value='';
+  document.getElementById('chkCancelarOI').checked=false;
+  new bootstrap.Modal(document.getElementById('modalCancelarRec')).show();
+}
+async function ejecutarCancelarRec(){
+  var data = {
+    serie: document.getElementById('cRecSerie').value,
+    folio: parseInt(document.getElementById('cRecFolio').value),
+    motivo: document.getElementById('cRecMotivo').value,
+    cancelarOrden: document.getElementById('chkCancelarOI').checked
+  };
+  var res = await fetch('/Recibos/Cancelar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  var r = await res.json();
+  if(r.ok){location.reload();}else{alert(r.msg);}
+}
+async function marcarFact(serie,folio){
+  var sf = prompt('Serie de la factura:','');
+  if(!sf) return;
+  var res = await fetch('/Recibos/MarcarFacturado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serie,folio,serieFactura:sf})});
+  var r = await res.json();
+  if(r.ok){location.reload();}
+}
+async function desmarcarFact(serie,folio){
+  if(!confirm('¿Desmarcar este recibo como facturado?')) return;
+  var res = await fetch('/Recibos/DesmarcarFacturado',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serie,folio})});
+  var r = await res.json();
+  if(r.ok){location.reload();}
+}
+</script>
+}

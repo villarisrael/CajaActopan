@@ -1,0 +1,88 @@
+@model FacturacionViewModel
+@{ ViewData["Title"] = "Facturación SAT"; }
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header morena-header">
+        <i class="fa fa-file-invoice-dollar me-2"></i>Generar CFDI 4.0
+        — Recibo <strong>@Model.SerieRecibo-@Model.FolioRecibo</strong>
+      </div>
+      <div class="card-body">
+        <form asp-action="Generar" method="post">
+          <input type="hidden" asp-for="SerieRecibo"/>
+          <input type="hidden" asp-for="FolioRecibo"/>
+          <input type="hidden" asp-for="Subtotal"/>
+          <input type="hidden" asp-for="Total"/>
+
+          <div class="alert alert-info py-2 small">
+            <strong>Contribuyente:</strong> @Model.Nombre &nbsp;|&nbsp;
+            <strong>Total:</strong> @Model.Total.ToString("C")
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label small fw-bold">RFC Receptor</label>
+              <input asp-for="RFC" class="form-control form-control-sm" placeholder="RFC del receptor" />
+            </div>
+            <div class="col-md-7">
+              <label class="form-label small fw-bold">Razón social receptor</label>
+              <input asp-for="RazonSocialCliente" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">C.P. Receptor</label>
+              <input asp-for="CPReceptor" class="form-control form-control-sm" maxlength="5" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label small fw-bold">Régimen fiscal receptor</label>
+              <select asp-for="RegimenFiscal" class="form-select form-select-sm">
+                @foreach (var r in Model.ListaRegimenFiscal)
+                {
+                  <option value="@r.Clave">@r.Clave — @r.Descripcion</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Uso CFDI</label>
+              <select asp-for="UsoCFDI" class="form-select form-select-sm">
+                @foreach (var u in Model.ListaUsoCFDI)
+                {
+                  <option value="@u.Clave">@u.Clave — @u.Descripcion</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Forma de pago</label>
+              <select asp-for="FormaPago" class="form-select form-select-sm">
+                @foreach (var f in Model.ListaFormaPago)
+                {
+                  <option value="@f.Clave">@f.Clave — @f.Descripcion</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Método de pago</label>
+              <select asp-for="MetodoPago" class="form-select form-select-sm">
+                @foreach (var m in Model.ListaMetodoPago)
+                {
+                  <option value="@m.Clave">@m.Clave — @m.Descripcion</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <hr/>
+          <div class="alert alert-warning small py-2">
+            <i class="fa fa-exclamation-triangle me-1"></i>
+            Requiere <strong>MultiFacturasSDK.dll</strong> en la carpeta <code>Librerias/</code>.
+            Consulta el archivo <code>Services/FacturacionService.cs</code> para completar la integración.
+          </div>
+
+          <button type="submit" class="btn btn-morena w-100">
+            <i class="fa fa-paper-plane me-2"></i>Timbrar y Generar CFDI
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

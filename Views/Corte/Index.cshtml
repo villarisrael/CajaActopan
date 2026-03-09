@@ -1,0 +1,82 @@
+@model CorteViewModel
+@{ ViewData["Title"] = "Corte de Caja"; }
+
+<div class="card">
+  <div class="card-header morena-header">
+    <i class="fa fa-chart-bar me-2"></i>Corte / Arqueo de Caja
+  </div>
+  <div class="card-body">
+    <form asp-action="Generar" method="post">
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+          <label class="small fw-bold">Fecha inicio</label>
+          <input asp-for="FechaInicio" type="date" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-auto">
+          <label class="small fw-bold">Fecha fin</label>
+          <input asp-for="FechaFin" type="date" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-auto">
+          <label class="small fw-bold">Cajas</label>
+          <select asp-for="TipoCaja" class="form-select form-select-sm">
+            <option value="MICAJA">Mi caja</option>
+            <option value="TODAS">Todas las cajas</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-sm btn-morena">
+            <i class="fa fa-calculator me-1"></i>Generar corte
+          </button>
+        </div>
+        @if (Model.Lineas.Any())
+        {
+          <div class="col-auto">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+              <i class="fa fa-print me-1"></i>Imprimir
+            </button>
+          </div>
+        }
+      </div>
+    </form>
+
+    @if (Model.Lineas.Any())
+    {
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered">
+          <thead class="table-morena">
+            <tr>
+              <th>Departamento</th>
+              @if (Model.TipoCaja == "TODAS") { <th>Caja</th> }
+              <th>No. Recibos</th>
+              <th>Subtotal</th>
+              <th>IVA</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var l in Model.Lineas)
+            {
+              <tr>
+                <td>@l.Departamento</td>
+                @if (Model.TipoCaja == "TODAS") { <td>@l.Caja</td> }
+                <td class="text-center">@l.NumRecibos</td>
+                <td class="text-end">@l.Subtotal.ToString("C")</td>
+                <td class="text-end">@l.Iva.ToString("C")</td>
+                <td class="text-end fw-bold">@l.Total.ToString("C")</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot class="table-dark">
+            <tr>
+              <td colspan="@(Model.TipoCaja=="TODAS"?2:1)" class="fw-bold">TOTALES</td>
+              <td class="text-center fw-bold">@Model.TotalRecibos</td>
+              <td class="text-end fw-bold">@Model.Lineas.Sum(l=>l.Subtotal).ToString("C")</td>
+              <td class="text-end fw-bold">@Model.Lineas.Sum(l=>l.Iva).ToString("C")</td>
+              <td class="text-end fw-bold text-warning">@Model.TotalGeneral.ToString("C")</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </div>
+</div>

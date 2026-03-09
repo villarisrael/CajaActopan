@@ -1,0 +1,152 @@
+@model OrdenesIndexViewModel
+@{ ViewData["Title"] = "Órdenes de Ingreso"; }
+
+<div class="card">
+  <div class="card-header morena-header d-flex justify-content-between align-items-center">
+    <span><i class="fa fa-file-invoice me-2"></i>Búsqueda de Órdenes de Ingreso</span>
+    <span class="badge bg-warning text-dark">@User.FindFirst("NombreDepartamento")?.Value</span>
+  </div>
+  <div class="card-body">
+    <form asp-action="Buscar" method="post">
+
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+          <div class="form-check form-switch mt-4">
+            <input class="form-check-input" type="checkbox" asp-for="UsarFiltroFolio" id="chkFolio" onchange="toggleFiltro()" />
+            <label class="form-check-label">Buscar por folio</label>
+          </div>
+        </div>
+
+        <!-- Filtro fechas -->
+        <div id="divFechas" class="col row g-2">
+          <div class="col-auto">
+            <label class="small fw-bold">Fecha inicio</label>
+            <input asp-for="FechaInicio" type="date" class="form-control form-control-sm" />
+          </div>
+          <div class="col-auto">
+            <label class="small fw-bold">Fecha fin</label>
+            <input asp-for="FechaFin" type="date" class="form-control form-control-sm" />
+          </div>
+        </div>
+
+        <!-- Filtro folio -->
+        <div id="divFolio" class="col row g-2" style="display:none">
+          <div class="col-auto">
+            <label class="small fw-bold">Serie</label>
+            <input asp-for="FiltroSerie" class="form-control form-control-sm" style="width:80px" />
+          </div>
+          <div class="col-auto">
+            <label class="small fw-bold">Folio</label>
+            <input asp-for="FiltroFolio" type="number" class="form-control form-control-sm" style="width:100px" />
+          </div>
+        </div>
+
+        <div class="col-auto">
+          <button type="submit" class="btn btn-sm btn-morena">
+            <i class="fa fa-search me-1"></i>Buscar
+          </button>
+        </div>
+      </div>
+
+      @if (Model.Ordenes.Any())
+      {
+        <div class="table-responsive">
+          <table class="table table-sm table-hover">
+            <thead class="table-morena">
+              <tr>
+                <th>Fecha</th><th>Serie</th><th>Folio</th>
+                <th>Nombre</th><th>Departamento</th>
+                <th>Total</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var o in Model.Ordenes)
+              {
+                var rowClass = o.Estado == "A" ? "table-warning" : o.Estado == "P" ? "table-success" : "table-danger";
+                <tr class="@rowClass">
+                  <td>@o.Fecha.ToString("dd/MM/yyyy")</td>
+                  <td>@o.Serie</td>
+                  <td>@o.Folio</td>
+                  <td>@o.Nombre</td>
+                  <td>@o.Departamento</td>
+                  <td>@o.Total.ToString("C")</td>
+                  <td>
+                    <span class="badge @(o.Estado=="A"?"bg-warning text-dark":o.Estado=="P"?"bg-success":"bg-danger")">
+                      @(o.Estado=="A"?"Activa":o.Estado=="P"?"Pagada":"Cancelada")
+                    </span>
+                  </td>
+                  <td class="d-flex gap-1">
+                    @if (o.Estado == "A")
+                    {
+                      <form asp-controller="Caja" asp-action="CargarOrden" method="post">
+                        <input type="hidden" name="serie" value="@o.Serie"/>
+                        <input type="hidden" name="folio" value="@o.Folio"/>
+                        <button class="btn btn-xs btn-success btn-sm py-0">
+                          <i class="fa fa-cash-register me-1"></i>Cobrar
+                        </button>
+                      </form>
+                      <button class="btn btn-xs btn-danger btn-sm py-0"
+                              onclick="cancelarOrden(@o.IdCotizacion)">
+                        <i class="fa fa-ban"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      else if (Model.Ordenes != null)
+      {
+        <p class="text-muted text-center py-3">No se encontraron órdenes.</p>
+      }
+    </form>
+  </div>
+</div>
+
+<!-- Modal cancelar OI -->
+<div class="modal fade" id="modalCancelarOI" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header morena-header">
+        <h6 class="modal-title text-white">Cancelar Orden</h6>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cancelIdCot"/>
+        <label class="small">Motivo de cancelación</label>
+        <input type="text" id="cancelMotOI" class="form-control form-control-sm"/>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger btn-sm" onclick="ejecutarCancelarOI()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+function toggleFiltro(){
+  var chk = document.getElementById('chkFolio').checked;
+  document.getElementById('divFechas').style.display = chk?'none':'';
+  document.getElementById('divFolio').style.display = chk?'':'none';
+}
+@if (Model.UsarFiltroFolio) { <text>toggleFiltro();</text> }
+
+function cancelarOrden(id){
+  document.getElementById('cancelIdCot').value=id;
+  new bootstrap.Modal(document.getElementById('modalCancelarOI')).show();
+}
+async function ejecutarCancelarOI(){
+  var id = document.getElementById('cancelIdCot').value;
+  var mot = document.getElementById('cancelMotOI').value;
+  var res = await fetch('/Ordenes/Cancelar',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({idCotizacion:parseInt(id), motivo:mot})
+  });
+  var data = await res.json();
+  if(data.ok){location.reload();}else{alert(data.msg);}
+}
+</script>
+}
